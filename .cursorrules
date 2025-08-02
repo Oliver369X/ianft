@@ -1,0 +1,336 @@
+# Plataforma IA Creativa Web3 - Cursor Rules
+
+## 🎯 Descripción del Proyecto
+Plataforma de generación de contenido creativo con IA que integra Web3, permitiendo a los usuarios:
+- Generar imágenes, videos, audio y modelos 3D usando APIs de IA
+- Crear y monetizar modelos de IA personalizados (fine-tuning)
+- Gestionar propiedad digital mediante NFTs y blockchain
+- Marketplace de modelos y contenido generado
+- Galería social/comunitaria
+
+## 🏗️ Arquitectura y Stack Tecnológico
+
+### Frontend
+- **Framework**: Next.js 14+ con App Router
+- **UI/UX**: React 18+, TypeScript, Tailwind CSS
+- **Componentes**: shadcn/ui, Headless UI
+- **Web3**: wagmi, ethers.js, viem
+- **Estado**: Zustand para estado global, React Query para servidor
+
+### Backend  
+- **Runtime**: Node.js con Express/NestJS
+- **Base de Datos**: PostgreSQL con Prisma ORM
+- **Autenticación**: NextAuth.js con wallet connection
+- **APIs Externas**: fal.ai, Replicate, Stability AI, OpenAI
+
+### Web3 & Blockchain
+- **Redes**: Ethereum, Polygon, Base
+- **Contratos**: Solidity con Hardhat/Foundry
+- **Almacenamiento**: IPFS (Pinata/Infura)
+- **Tokens**: ERC-721 (NFTs), ERC-20 (tokens de utilidad)
+
+### Infraestructura
+- **Hosting**: Vercel (frontend), Railway/Render (backend)
+- **CDN**: Vercel Edge, IPFS
+- **Monitoring**: Sentry, PostHog
+- **Pagos**: Stripe, criptomonedas
+
+## 📁 Estructura de Directorios
+
+```
+proyecto-ia-creativa-web3/
+├── apps/
+│   ├── web/                    # Next.js frontend
+│   │   ├── app/               # App Router
+│   │   ├── components/        # Componentes React
+│   │   ├── lib/              # Utilidades y configuración
+│   │   └── public/           # Assets estáticos
+│   └── api/                   # Backend API
+│       ├── src/
+│       │   ├── controllers/   # Controladores de API
+│       │   ├── services/      # Lógica de negocio
+│       │   ├── models/        # Modelos de datos
+│       │   └── integrations/  # APIs externas
+│       └── prisma/           # Base de datos
+├── packages/
+│   ├── contracts/            # Smart contracts
+│   ├── ui/                  # Componentes compartidos
+│   └── types/               # Tipos TypeScript
+├── docs/                    # Documentación
+└── config/                  # Configuración compartida
+```
+
+## 🎨 Reglas de Desarrollo
+
+### 1. Convenciones de Código
+
+**TypeScript**
+- Usar strict mode siempre
+- Preferir interfaces sobre types para objetos
+- Usar enums para constantes relacionadas
+- Implementar proper error handling con Result/Either patterns
+
+**React/Next.js**
+- Usar Server Components por defecto
+- Client Components solo cuando necesario ('use client')
+- Preferir composition over inheritance
+- Implementar proper loading states y error boundaries
+
+**Naming Conventions**
+- Componentes: PascalCase (UserProfile.tsx)
+- Hooks: camelCase con prefijo 'use' (useWalletConnection.ts)
+- Utilities: camelCase (formatTokenAmount.ts)
+- Constants: UPPER_SNAKE_CASE
+- APIs endpoints: kebab-case (/api/ai-models/generate)
+
+### 2. Integración con APIs de IA
+
+**fal.ai Integration**
+- Usar el cliente oficial @fal-ai/client
+- Implementar proper error handling y retries
+- Manejar long-running requests con queue system
+- Optimizar prompts para mejor calidad
+
+```typescript
+// Ejemplo de integración con fal.ai
+import { fal } from "@fal-ai/client";
+
+export async function generateImage(prompt: string, model: string) {
+  try {
+    const result = await fal.subscribe(`fal-ai/${model}`, {
+      input: { prompt },
+      logs: true,
+      onQueueUpdate: (update) => {
+        // Handle progress updates
+      },
+    });
+    return result.data;
+  } catch (error) {
+    // Proper error handling
+  }
+}
+```
+
+**Replicate Integration**
+- Usar para fine-tuning de modelos personalizados
+- Implementar webhooks para notificaciones asíncronas
+- Gestionar training jobs y model versions
+
+### 3. Web3 y Blockchain
+
+**Smart Contracts**
+- Seguir OpenZeppelin standards
+- Implementar access control (Ownable, AccessControl)
+- Usar ReentrancyGuard para funciones payable
+- Optimizar gas costs
+- Testing exhaustivo con Hardhat/Foundry
+
+**Frontend Web3**
+- Usar wagmi para type-safe contract interactions
+- Implementar proper wallet connection handling
+- Manejar network switching automático
+- Progressive enhancement para usuarios sin wallet
+
+```typescript
+// Ejemplo de interacción con contrato
+import { useContractWrite, usePrepareContractWrite } from 'wagmi'
+
+export function useMintNFT() {
+  const { config } = usePrepareContractWrite({
+    address: NFT_CONTRACT_ADDRESS,
+    abi: nftAbi,
+    functionName: 'mint',
+  })
+  
+  return useContractWrite(config)
+}
+```
+
+### 4. Base de Datos y APIs
+
+**Prisma Schema**
+- Usar relaciones explícitas
+- Implementar soft deletes donde apropiado
+- Indexar campos de búsqueda frecuente
+- Usar UUID para IDs principales
+
+**API Design**
+- Seguir REST conventions
+- Implementar proper status codes
+- Usar middleware para auth y validation
+- Rate limiting y security headers
+
+### 5. UX/UI Guidelines
+
+**Design System**
+- Usar Tailwind CSS con custom theme
+- Componentes consistentes con shadcn/ui
+- Dark/light mode support
+- Responsive design mobile-first
+
+**User Experience**
+- Loading states para todas las operaciones asíncronas
+- Error boundaries y fallbacks apropiados
+- Optimistic updates donde sea posible
+- Accessible design (ARIA labels, keyboard navigation)
+
+### 6. Seguridad
+
+**General**
+- Validar todas las entradas del usuario
+- Sanitizar outputs
+- Rate limiting en APIs
+- HTTPS everywhere
+
+**Web3 Specific**
+- Validar addresses y transacciones
+- Secure key management (nunca en frontend)
+- Proper signature verification
+- MEV protection donde sea aplicable
+
+## 🔧 Herramientas y Comandos
+
+**Development**
+```bash
+# Setup inicial
+npm install
+npm run db:generate
+npm run db:push
+
+# Desarrollo
+npm run dev           # Inicia toda la aplicación
+npm run dev:web      # Solo frontend
+npm run dev:api      # Solo backend
+
+# Testing
+npm run test         # Unit tests
+npm run test:e2e     # E2E tests
+npm run test:contracts # Contract tests
+
+# Deployment
+npm run build
+npm run deploy:staging
+npm run deploy:production
+```
+
+**Database**
+```bash
+npx prisma migrate dev    # Nueva migración
+npx prisma db push       # Push schema changes
+npx prisma studio        # Database browser
+```
+
+**Blockchain**
+```bash
+npx hardhat compile      # Compilar contratos
+npx hardhat test         # Test contratos
+npx hardhat deploy       # Deploy contratos
+```
+
+## 🧪 Testing Strategy
+
+**Frontend**
+- Jest + React Testing Library para unit tests
+- Playwright para E2E tests
+- Storybook para component documentation
+
+**Backend**
+- Jest para unit tests
+- Supertest para integration tests
+- Database seeding para tests
+
+**Smart Contracts**
+- Hardhat + Chai para contract testing
+- Fuzzing tests para edge cases
+- Gas optimization tests
+
+## 🚀 Deployment y CI/CD
+
+**Environments**
+- Development: Local development
+- Staging: Preview deployments (Vercel previews)
+- Production: Main deployment
+
+**CI/CD Pipeline**
+1. Linting y formatting (ESLint, Prettier)
+2. Type checking (TypeScript)
+3. Unit tests
+4. Integration tests
+5. Build verification
+6. Security scanning
+7. Deploy to appropriate environment
+
+## 🎯 Performance Optimization
+
+**Frontend**
+- Code splitting por rutas
+- Image optimization (Next.js Image)
+- Font optimization
+- Bundle analysis regular
+
+**Backend**
+- Database query optimization
+- Caching strategies (Redis)
+- API response caching
+- Connection pooling
+
+**Web3**
+- Batch transactions cuando sea posible
+- Gas optimization strategies
+- L2 solutions para menor costo
+
+## 📊 Monitoring y Analytics
+
+**Error Tracking**
+- Sentry para error monitoring
+- Custom error boundaries
+- Performance monitoring
+
+**Analytics**
+- PostHog para user analytics
+- Web3 analytics específicas
+- A/B testing capabilities
+
+## 🔄 MVP Roadmap
+
+**Fase 1: Core Functionality**
+- [x] User authentication con wallet
+- [x] Generación básica de imágenes
+- [x] NFT minting
+- [x] Galería personal
+
+**Fase 2: Extended Features**
+- [ ] Fine-tuning de modelos
+- [ ] Marketplace de modelos
+- [ ] Multi-chain support
+- [ ] Galería social
+
+**Fase 3: Advanced Features**
+- [ ] Video generation
+- [ ] Audio generation
+- [ ] Advanced model marketplace
+- [ ] DAO governance
+
+## 🎨 Casos de Uso Principales
+
+1. **Generación de Contenido**: Usuario genera imagen → Guarda en galería → Puede convertir a NFT
+2. **Fine-tuning**: Usuario sube imágenes → Entrena modelo → Modelo disponible para uso/renta
+3. **Marketplace**: Usuario busca modelos → Renta modelo → Genera contenido con modelo rentado
+4. **Social**: Usuario explora galería → Da likes/comenta → Remixea prompts exitosos
+
+---
+
+## 💡 AI Instructions
+
+Cuando trabajes en este proyecto:
+
+1. **Prioriza la experiencia del usuario** - La Web3 debe ser invisible para usuarios no técnicos
+2. **Optimiza para performance** - Las generaciones de IA pueden ser lentas, maneja esto bien
+3. **Seguridad primero** - Valida todo, especialmente transacciones blockchain
+4. **Escalabilidad** - Diseña pensando en múltiples usuarios concurrentes
+5. **Documentación** - Documenta decisiones de arquitectura y APIs
+6. **Testing** - Implementa tests comprehensivos, especialmente para contratos
+7. **Gas optimization** - Siempre considera costos de transacción
+8. **Error handling** - Maneja errores gracefully con UI informativo
+
+Recuerda: Este es un MVP extendido. Enfócate en funcionalidad core primero, luego expande features gradualmente.
